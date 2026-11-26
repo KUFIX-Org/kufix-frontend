@@ -1,0 +1,22 @@
+/* KUFIX identity and layout styles */
+:root{--navy:#062a50;--navy-deep:#062843;--teal:#00877a;--teal-dark:#006d63;--ink:#18394c}
+.logo{width:180px;min-width:180px;display:inline-flex;line-height:0;letter-spacing:normal}
+.logo img{display:block;width:100%;height:auto}
+.footer-brand .logo{width:194px;min-width:0}
+
+.login-page{background:#f5f8f7;padding:67px 0 85px;min-height:calc(100vh - 82px)}
+.login-layout-single{max-width:480px;margin:0 auto;display:block}
+.login-card{background:#fff;border:1px solid #e3ebe8;border-radius:14px;padding:47px;box-shadow:0 18px 48px #123e3010;display:flex;flex-direction:column}
+.login-card h1{font-size:46px;line-height:1.08;letter-spacing:-2px;color:var(--navy);margin:20px 0 15px}
+.login-card h1 em{font-style:normal;color:var(--teal)}
+.login-card>p:not(.auth-bottom){font-size:14px;line-height:1.75;color:#788b92;max-width:340px;margin:0 0 29px}
+.login-card .form-stack{gap:19px}
+.login-card .form-field input{min-height:49px}
+.login-submit{min-height:50px;justify-content:space-between;padding:0 18px;margin-top:4px}
+.login-card .auth-bottom{text-align:left;margin-top:23px}
+.login-card .auth-bottom a{display:inline-flex;align-items:center;gap:4px}
+.login-footnote{border-top:1px solid #ebf0ee;margin-top:auto;padding-top:24px;display:flex;align-items:center;gap:9px;color:#90a19f;font-size:11px}
+.login-footnote svg{color:#41a690}
+
+@media(max-width:1050px){.desktop-nav,.nav-actions{display:none}.mobile-nav{display:block;position:relative}.mobile-nav summary{list-style:none;cursor:pointer;display:flex;align-items:center;color:var(--navy)}.mobile-nav summary::-webkit-details-marker{display:none}.mobile-nav-panel{position:absolute;right:0;top:42px;width:245px;background:#fff;border:1px solid var(--line);box-shadow:0 20px 45px #0b2a2a22;border-radius:9px;padding:14px;display:grid;gap:2px}.mobile-nav-panel a:not(.btn){padding:10px;font-size:13px;color:var(--navy)}.mobile-nav-panel .btn{margin-top:7px}}
+@media(max-width:600px){.logo{width:151px;min-width:151px}.footer-brand .logo{width:176px}.login-page{padding:31px 0 60px}.login-card{padding:28px 23px;border-radius:11px}.login-card h1{font-size:38px}.login-card>p:not(.auth-bottom){margin-bottom:23px}}

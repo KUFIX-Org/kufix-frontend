@@ -1,0 +1,12 @@
+{
+  "name": "KUFIX",
+  "short_name": "KUFIX",
+  "description": "Find Skills. Get Connected. Get it Done.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8faf8",
+  "theme_color": "#0c2736",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
