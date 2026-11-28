@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
-import DashboardSession from './components/dashboard-session.jsx';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import PwaRegister from './components/pwa-register.jsx';
 import HomePage from './pages/home.jsx';
 import ServicesPage, {
@@ -34,14 +33,10 @@ function ScrollToTop() {
 }
 
 export default function App() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('t') || '';
-
   return (
     <>
       <PwaRegister />
       <ScrollToTop />
-      <DashboardSession token={token} />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServicesPage />} />

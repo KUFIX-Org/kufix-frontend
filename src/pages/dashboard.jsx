@@ -327,7 +327,7 @@ export default function DashboardPage() {
               <label>Title<input name="title" maxLength={160} required /></label>
               <label>Location<input name="location" required /></label>
               <label>Completed on<input name="completedOn" type="date" required /></label>
-              <label>Photo (optional)<input name="image" type="file" accept="image/*" /></label>
+              <label>Photo (optional)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
               <label className="ws-span-2">Description<textarea name="description" maxLength={3000} required /></label>
             </ActionForm>
           </section>
@@ -584,7 +584,7 @@ export default function DashboardPage() {
                   </div>
                 </label>
                 <label>Available<input name="available" type="checkbox" defaultChecked={provider?.available ?? true} /></label>
-                <label>Avatar<input name="avatarFile" type="file" accept="image/*" /></label>
+                <label>Avatar<input name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" /></label>
               </>
             )}
           </ActionForm>
@@ -674,7 +674,7 @@ export default function DashboardPage() {
                   {types.map((type) => <option key={type.type} value={type.type}>{type.label}</option>)}
                 </select>
               </label>
-              <label>File<input name="document" type="file" required /></label>
+              <label>File<input name="document" type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,.jpg,.jpeg,.png,.webp,.heic,.pdf" required /></label>
             </ActionForm>
           </section>
         )}

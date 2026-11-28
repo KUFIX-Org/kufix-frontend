@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, forgetSessionToken, rememberSessionToken } from './api.js';
+import { api } from './api.js';
 
 const AuthContext = createContext(null);
 
@@ -26,14 +26,12 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (credentials) => {
     const data = await api('/api/auth/login', { method: 'POST', body: credentials });
-    rememberSessionToken(data.token);
     setUser(data.user);
     return data.user;
   }, []);
 
   const register = useCallback(async (payload) => {
     const data = await api('/api/auth/register', { method: 'POST', body: payload });
-    rememberSessionToken(data.token);
     setUser(data.user);
     return data.user;
   }, []);
@@ -42,7 +40,6 @@ export function AuthProvider({ children }) {
     try {
       await api('/api/auth/logout', { method: 'POST' });
     } finally {
-      forgetSessionToken();
       setUser(null);
     }
   }, []);

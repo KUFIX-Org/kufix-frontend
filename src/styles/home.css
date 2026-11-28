@@ -1,0 +1,21 @@
+.trust-grid {
+  display: block;
+}
+
+.trust-copy {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.trust-points {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 32px;
+}
+
+@media (max-width: 850px) {
+  .trust-points {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}

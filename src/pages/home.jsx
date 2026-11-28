@@ -2,15 +2,9 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarCheck2,
   Check,
   ClipboardCheck,
-  HeartHandshake,
-  MapPin,
   Search,
-  ShieldCheck,
-  Sparkles,
-  Star,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -39,22 +33,17 @@ export default function HomePage() {
           <div className="container hero-grid">
             <div className="hero-copy">
               <div className="hero-badge">
-                <span className="badge-pulse" /> THE BETTER WAY TO GET THINGS DONE
+                <span className="badge-pulse" /> LOCAL HOME SERVICES IN ABUJA
               </div>
               <h1>
-                Good help is <em>closer</em> than you think
+                Find a reliable <em>local professional</em>
                 <span className="heading-period">.</span>
               </h1>
               <p className="hero-description">
-                From a leaky tap to a complete home refresh, find skilled local professionals ready
-                to help you get it done.
+                Browse service profiles, compare experience, and send a booking request
+                for work in Abuja.
               </p>
               <div className="hero-search"><SearchBar /></div>
-              <div className="hero-mini-trust">
-                <span><ShieldCheck size={17} /> Built with trust in mind</span>
-                <span className="mini-dot" />
-                <span><MapPin size={17} /> Starting in Abuja</span>
-              </div>
             </div>
             <div className="hero-visual">
               <div
@@ -63,28 +52,7 @@ export default function HomePage() {
                 aria-label="Professional technician working in a modern home"
               />
               <div className="hero-photo-overlay" />
-              <div className="hero-floating-card">
-                <div className="floating-icon"><Check size={20} /></div>
-                <div>
-                  <strong>Help is on the way</strong>
-                  <span>Find your next professional here</span>
-                </div>
-                <div className="floating-arrow"><ArrowUpRight size={18} /></div>
-              </div>
-              <div className="hero-corner-accent" />
             </div>
-          </div>
-        </section>
-
-        <section className="value-strip">
-          <div className="container value-inner">
-            <div><ShieldCheck size={20} /><span>Profiles you can review</span></div>
-            <i />
-            <div><CalendarCheck2 size={20} /><span>Easy booking requests</span></div>
-            <i />
-            <div><HeartHandshake size={20} /><span>Support when you need it</span></div>
-            <i />
-            <div><MapPin size={20} /><span>Local to Abuja</span></div>
           </div>
         </section>
 
@@ -93,7 +61,7 @@ export default function HomePage() {
             <div className="section-top">
               <div>
                 <div className="eyebrow"><span className="eyebrow-line" /> WHAT CAN WE HELP WITH?</div>
-                <h2>Whatever needs fixing,<br /><em>we&apos;ve got a person for it.</em></h2>
+                <h2>Choose the service<br /><em>you need.</em></h2>
               </div>
               <Link to="/services" className="text-link">Explore all services <ArrowUpRight size={18} /></Link>
             </div>
@@ -108,11 +76,10 @@ export default function HomePage() {
         <section className="section how-section" id="how-it-works">
           <div className="container">
             <div className="how-intro">
-              <div className="eyebrow"><span className="eyebrow-line" /> SIMPLE FROM START TO FINISH</div>
-              <h2>Three steps to<br /><em>a job well started.</em></h2>
+              <div className="eyebrow"><span className="eyebrow-line" /> HOW KUFIX WORKS</div>
+              <h2>Find, compare,<br /><em>then book.</em></h2>
               <p>
-                No endless searching. No guesswork. Just an easier path from “I need help” to “it&apos;s
-                handled.”
+                Review your options and manage each request from your dashboard.
               </p>
               <Link to="/professionals" className="btn btn-primary">Find a professional <ArrowUpRight size={18} /></Link>
             </div>
@@ -120,20 +87,20 @@ export default function HomePage() {
               <div className="step-card">
                 <div className="step-number">01</div>
                 <div className="step-icon"><Search size={28} /></div>
-                <h3>Find your service</h3>
-                <p>Tell us what you need and where you need it. Browse local professionals that fit the job.</p>
+                <h3>Search by service</h3>
+                <p>Choose a category and add your area to find professionals who work nearby.</p>
               </div>
               <div className="step-card">
                 <div className="step-number">02</div>
                 <div className="step-icon"><Users size={28} /></div>
-                <h3>Choose your person</h3>
-                <p>Explore profiles, check verified credentials and request a quote or book directly.</p>
+                <h3>Compare profiles</h3>
+                <p>Review services, experience and verification details before you get in touch.</p>
               </div>
               <div className="step-card">
                 <div className="step-number">03</div>
                 <div className="step-icon"><ClipboardCheck size={28} /></div>
-                <h3>Get it sorted</h3>
-                <p>Track your request from your dashboard and release payment safely after work is done.</p>
+                <h3>Send a request</h3>
+                <p>Contact a professional and follow your booking status from your dashboard.</p>
               </div>
             </div>
           </div>
@@ -143,10 +110,10 @@ export default function HomePage() {
           <div className="container">
             <div className="section-top">
               <div>
-                <div className="eyebrow"><span className="eyebrow-line" /> MEET THE PEOPLE BEHIND THE WORK</div>
-                <h2>Skilled hands.<br /><em>Local expertise.</em></h2>
+                <div className="eyebrow"><span className="eyebrow-line" /> PROFESSIONALS IN ABUJA</div>
+                <h2>Browse local<br /><em>professionals.</em></h2>
                 <p className="section-subtext">
-                  Browse vetted local professionals ready to assist with repairs and installations.
+                  Compare profiles, service areas and experience before you choose.
                 </p>
               </div>
               <Link to="/professionals" className="text-link">Browse professionals <ArrowUpRight size={18} /></Link>
@@ -161,21 +128,11 @@ export default function HomePage() {
 
         <section className="trust-section">
           <div className="container trust-grid">
-            <div className="trust-graphic">
-              <div className="trust-graphic-inner">
-                <div className="trust-orbit orbit-one" />
-                <div className="trust-orbit orbit-two" />
-                <div className="trust-shield"><ShieldCheck size={69} strokeWidth={1.25} /></div>
-                <span className="trust-bubble bubble-one"><Check size={17} /> Transparent profiles</span>
-                <span className="trust-bubble bubble-two"><Star size={16} /> Real feedback</span>
-              </div>
-            </div>
             <div className="trust-copy">
-              <div className="eyebrow light-eyebrow"><span className="eyebrow-line" /> CONFIDENCE AT EVERY STEP</div>
-              <h2>Trust is built in<br /><em>the details.</em></h2>
+              <div className="eyebrow light-eyebrow"><span className="eyebrow-line" /> CLEAR INFORMATION, BETTER CHOICES</div>
+              <h2>Choose with<br /><em>confidence.</em></h2>
               <p>
-                Finding help should feel easier, not riskier. We build the tools to help you make
-                informed choices at every step.
+                Review the details that matter before you contact a professional or confirm a booking.
               </p>
               <div className="trust-points">
                 <div>
@@ -184,7 +141,7 @@ export default function HomePage() {
                 </div>
                 <div>
                   <span><Check size={16} /></span>
-                  <p><strong>Clear verification labels</strong><small>Phone, identity, and professional credentials checks are reviewed and awarded individually.</small></p>
+                  <p><strong>Understand verification</strong><small>See which checks have been completed on each professional profile.</small></p>
                 </div>
                 <div>
                   <span><Check size={16} /></span>
@@ -199,9 +156,9 @@ export default function HomePage() {
           <div className="container provider-cta">
             <div className="provider-cta-decor"><Wrench size={64} strokeWidth={1} /></div>
             <div>
-              <div className="eyebrow"><span className="eyebrow-line" /> FOR THE PEOPLE WHO MAKE IT HAPPEN</div>
-              <h2>Your skills deserve<br /><em>to be seen.</em></h2>
-              <p>Create a profile, showcase your skills, receive job requests, and grow your business with KUFIX.</p>
+              <div className="eyebrow"><span className="eyebrow-line" /> FOR SERVICE PROFESSIONALS</div>
+              <h2>Grow your service<br /><em>business.</em></h2>
+              <p>List your services, receive booking requests and share examples of your completed work.</p>
             </div>
             <Link to="/become-a-provider" className="btn btn-primary">Join as a provider <ArrowUpRight size={18} /></Link>
           </div>
@@ -209,12 +166,10 @@ export default function HomePage() {
 
         <section className="final-cta">
           <div className="container final-inner">
-            <div className="final-icon"><Sparkles size={25} /></div>
-            <h2>Ready to get it done?</h2>
-            <p>Your next reliable professional is just a few clicks away.</p>
+            <h2>Have a specific job in mind?</h2>
+            <p>Describe the work and request quotes from local professionals.</p>
             <div>
-              <Link to="/professionals" className="btn btn-white">Find a professional <ArrowUpRight size={18} /></Link>
-              <Link to="/request-quote" className="btn btn-outline-white">Request a quote <ArrowRight size={18} /></Link>
+              <Link to="/request-quote" className="btn btn-white">Request a quote <ArrowRight size={18} /></Link>
             </div>
           </div>
         </section>

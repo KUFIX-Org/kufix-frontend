@@ -2,7 +2,7 @@
 
 ## 1. Requirements
 
-- Node.js 20 or newer
+- Node.js 20.19+ or 22.12+
 - A running KUFIX backend (see `../Kufix-Backend/SETUP.md`)
 
 ## 2. Configure
@@ -38,9 +38,13 @@ Open <http://localhost:5173>.
 - `/jobs` should load from `/api/public/community`.
 - Login with a seeded account should open `/dashboard` and load the workspace.
 
+## 5. Media storage
+
+Profile avatars and work photos are uploaded to backend endpoints as multipart form data and stored in Cloudinary by the backend. Verification documents use the same flow with private Cloudinary storage. Configure Cloudinary credentials in the backend environment only; do not put them in frontend `VITE_` variables. Files must be 5 MB or smaller.
+
 If requests fail with a CORS or cookie error, confirm the backend's `FRONTEND_ORIGIN` includes exactly this frontend origin and restart the backend after changing its environment.
 
-## 5. Production build
+## 6. Production build
 
 ```bash
 npm run build
@@ -49,7 +53,7 @@ npm run preview
 
 Serve the contents of `dist/` with an SPA fallback so deep links such as `/dashboard?tab=wallet` resolve to `index.html`. Set `VITE_API_URL` at build time for a separate backend domain.
 
-## 6. Demo accounts
+## 7. Demo accounts
 
 Use the accounts in the backend setup guide. Seeded demo passwords are:
 
@@ -59,9 +63,9 @@ Use the accounts in the backend setup guide. Seeded demo passwords are:
 - Admin demo: `admin@kufix.test` / `Demo123!`
 - Six demo professional profiles use `KufixPro2026!` with the provider emails listed in `../Kufix-Backend/seed/data/providers.js`.
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 - Empty categories/providers — run `npm run db:seed` in the backend.
 - `401` on dashboard actions — log in again; check that the backend is reachable and cookies are not blocked.
-- Avatar or work photos do not load — confirm the backend serves `/uploads` and the frontend proxy target is correct.
+- Avatar or work photos do not load — confirm Cloudinary is configured on the backend and its returned URLs are reachable.
 - Paystack return does not restore the session — confirm `FRONTEND_ORIGIN` and `BACKEND_ORIGIN` are configured on the backend; callback URLs use those values, never the request origin.
