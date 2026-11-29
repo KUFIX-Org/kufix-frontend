@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
-import DashboardSession from './components/dashboard-session.jsx';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import PwaRegister from './components/pwa-register.jsx';
 import { useAuth } from './lib/auth.jsx';
 import HomePage from './pages/home.jsx';
@@ -53,10 +52,10 @@ function GuestOnlyRoute() {
   return <Outlet />;
 }
 
-function ProtectedRoute({ hasToken }) {
+function ProtectedRoute() {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading || (hasToken && !user)) {
+  if (loading) {
     return <SessionGateLoader message="Signing you in to your workspace." />;
   }
   if (!user) {
@@ -66,14 +65,10 @@ function ProtectedRoute({ hasToken }) {
 }
 
 export default function App() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('t') || '';
-
   return (
     <>
       <PwaRegister />
       <ScrollToTop />
-      <DashboardSession token={token} />
       <Routes>
         {/* Guest-only: Landing & Marketing + Auth (logging) pages */}
         <Route element={<GuestOnlyRoute />}>
@@ -89,7 +84,7 @@ export default function App() {
         </Route>
 
         {/* Internal Application (Auth-required) */}
-        <Route element={<ProtectedRoute hasToken={Boolean(token)} />}>
+        <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />
         </Route>
 

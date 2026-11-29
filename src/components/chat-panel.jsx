@@ -21,6 +21,14 @@ import {
 import { api, apiUrl } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 
+function mergeMessages(existing, incoming) {
+  const byId = new Map(existing.map((message) => [message.id, message]));
+  for (const message of incoming) byId.set(message.id, message);
+  return [...byId.values()].sort(
+    (left, right) => new Date(left.createdAt) - new Date(right.createdAt)
+  );
+}
+
 function playAlertChime() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -73,6 +81,9 @@ export default function ChatPanel({
   const [activeId, setActiveId] = useState(initialThreadId || threads[0]?.id || '');
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasEarlier, setHasEarlier] = useState(false);
   const [sending, setSending] = useState(false);
   const [startingId, setStartingId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -89,6 +100,7 @@ export default function ChatPanel({
   onThreadReadRef.current = onThreadRead;
   const lastMsgCountRef = useRef(0);
   const scrollRef = useRef(null);
+  const preserveScrollRef = useRef(null);
   const active = threads.find((thread) => thread.id === activeId);
 
   function updatePref(patch) {
@@ -126,14 +138,14 @@ export default function ChatPanel({
     if (!threadId) return;
     if (!quiet) setLoading(true);
     try {
-      const result = await api(`/api/chat/${threadId}`);
-      const next = result.messages || [];
-      if (quiet && prefs.soundAlerts && next.length > lastMsgCountRef.current) {
-        const latest = next[next.length - 1];
+      const result = await api(`/api/chat/${threadId}?page=1&limit=50`);
+      const incoming = result.messages || [];
+      if (quiet && prefs.soundAlerts && incoming.length > lastMsgCountRef.current) {
+        const latest = incoming[incoming.length - 1];
         if (latest && latest.senderId !== user?.id) playAlertChime();
       }
-      lastMsgCountRef.current = next.length;
-      setMessages(next);
+      lastMsgCountRef.current = incoming.length;
+      setMessages((current) => (quiet ? mergeMessages(current, incoming) : incoming));
       setError('');
     } catch (err) {
       if (!quiet) setError(err.message || 'This conversation is unavailable.');
@@ -141,6 +153,26 @@ export default function ChatPanel({
       if (!quiet) setLoading(false);
     }
   }, [prefs.soundAlerts, user?.id]);
+
+  async function loadEarlier() {
+    if (!activeId || loadingEarlier || !hasEarlier) return;
+    setLoadingEarlier(true);
+    setError('');
+    const node = scrollRef.current;
+    if (node) preserveScrollRef.current = { height: node.scrollHeight, top: node.scrollTop };
+    try {
+      const nextPage = page + 1;
+      const result = await api(`/api/chat/${activeId}?page=${nextPage}&limit=50`);
+      setMessages((current) => mergeMessages(result.messages || [], current));
+      setPage(nextPage);
+      setHasEarlier(Boolean(result.pagination?.hasNextPage));
+    } catch (err) {
+      preserveScrollRef.current = null;
+      setError(err.message || 'Earlier messages could not be loaded.');
+    } finally {
+      setLoadingEarlier(false);
+    }
+  }
 
   useEffect(() => {
     fetchMessages(activeId);
@@ -155,7 +187,14 @@ export default function ChatPanel({
 
   useEffect(() => {
     const node = scrollRef.current;
-    if (node) node.scrollTop = node.scrollHeight;
+    if (!node) return;
+    if (preserveScrollRef.current) {
+      const previous = preserveScrollRef.current;
+      node.scrollTop = node.scrollHeight - previous.height + previous.top;
+      preserveScrollRef.current = null;
+      return;
+    }
+    node.scrollTop = node.scrollHeight;
   }, [messages]);
 
   async function send(event) {
@@ -391,7 +430,7 @@ export default function ChatPanel({
                   key={thread.id}
                   type="button"
                   className={`chat-thread ${thread.id === activeId ? 'active' : ''}`}
-                  onClick={() => { setActiveId(thread.id); setError(''); }}
+                  onClick={() => { setActiveId(thread.id); setMessages([]); setError(''); }}
                 >
                   <span className={`chat-avatar ${thread.kind === 'support' ? 'support' : ''}`}>
                     {thread.kind === 'support' ? <LifeBuoy size={17} /> : <UserRound size={17} />}
@@ -427,6 +466,16 @@ export default function ChatPanel({
               </button>
             </header>
             <div className="chat-messages" ref={scrollRef}>
+              {hasEarlier && (
+                <button
+                  type="button"
+                  className="chat-load-earlier"
+                  onClick={loadEarlier}
+                  disabled={loadingEarlier}
+                >
+                  {loadingEarlier ? 'Loading…' : 'Load earlier messages'}
+                </button>
+              )}
               {loading && !messages.length ? <div className="chat-loading">Loading conversation…</div> : null}
               {messages.map((message) => {
                 const meta = message.metadata;

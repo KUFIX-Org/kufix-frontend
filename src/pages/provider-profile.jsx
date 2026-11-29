@@ -10,6 +10,7 @@ import {
 import { Footer, Header } from '../components/site.jsx';
 import SafeAvatar from '../components/safe-avatar.jsx';
 import ActionForm from '../components/action-form.jsx';
+import RatingStars from '../components/rating-stars.jsx';
 import { useApi } from '../lib/use-api.js';
 import { useAuth } from '../lib/auth.jsx';
 
@@ -110,9 +111,7 @@ export default function ProviderProfilePage() {
                 <h2>Reviews & ratings</h2>
                 {reviews.length ? reviews.map((review) => (
                   <div key={review.id} style={{ borderTop: '1px solid #e8eeec', padding: '16px 0' }}>
-                    <div style={{ color: '#d39b42', fontSize: 13 }}>
-                      {'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}
-                    </div>
+                    <RatingStars rating={review.rating} />
                     <p style={{ margin: '6px 0 0' }}>{review.comment}</p>
                   </div>
                 )) : <p>No reviews yet. Reviews appear here after a completed booking.</p>}

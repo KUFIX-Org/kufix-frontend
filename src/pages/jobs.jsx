@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, ClipboardList, MapPin, Megaphone, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
 import { Footer, Header, PageBanner } from '../components/site.jsx';
@@ -9,15 +10,12 @@ const dateText = (value) => new Intl.DateTimeFormat('en-NG', { day: 'numeric', m
 
 export default function JobsPage() {
   const { user } = useAuth();
-  const { data, loading } = useApi('/api/public/community');
-  const jobs = (data?.jobs || []).filter((job) => job.status === 'Open');
+  const [page, setPage] = useState(1);
+  const { data, loading } = useApi(`/api/public/community?page=${page}&limit=12`, { deps: [page] });
+  const jobs = data?.jobs || [];
   const work = data?.work || [];
-  const offers = data?.offers || [];
-  const providers = data?.providers || [];
-  const users = data?.users || [];
+  const hasNextPage = data?.pagination?.jobs?.hasNextPage || data?.pagination?.work?.hasNextPage;
   const dashboardHref = '/dashboard?tab=posts';
-  const providerName = (id) => providers.find((provider) => provider.id === id)?.name || 'Professional';
-  const customerName = (id) => users.find((person) => person.id === id)?.name || 'Customer';
 
   return (
     <>
@@ -57,7 +55,6 @@ export default function JobsPage() {
             {jobs.length ? (
               <div className="jb-grid">
                 {jobs.map((job) => {
-                  const count = offers.filter((offer) => offer.jobId === job.id).length;
                   return (
                     <article className="jb-card" key={job.id}>
                       <div className="jb-card-top">
@@ -72,7 +69,7 @@ export default function JobsPage() {
                         {job.budget && <span><Wrench size={14} />{job.budget}</span>}
                       </div>
                       <div className="jb-card-foot">
-                        <span>{count} {count === 1 ? 'offer' : 'offers'} · {customerName(job.customerId)}</span>
+                        <span>{job.offerCount} {job.offerCount === 1 ? 'offer' : 'offers'} · {job.customerName}</span>
                         <Link to={dashboardHref} className="ws-text-link">Offer to help <ArrowRight size={14} /></Link>
                       </div>
                       <PostEngagement postType="job" postId={job.id} referrer="/jobs" />
@@ -113,7 +110,7 @@ export default function JobsPage() {
                         <span><CalendarDays size={14} />Completed {post.completedOn}</span>
                       </div>
                       <div className="jb-card-foot">
-                        <span>{providerName(post.providerId)}</span>
+                        <span>{post.providerName}</span>
                         <Link to={`/professionals/${post.providerId}`} className="ws-text-link">View profile <ArrowRight size={14} /></Link>
                       </div>
                     </div>
@@ -128,6 +125,17 @@ export default function JobsPage() {
                 <p>Providers can publish their first job-done post from the dashboard.</p>
                 <Link className="ws-btn btn-outline" to="/become-a-provider">Become a provider</Link>
               </div>
+            )}
+            {(page > 1 || hasNextPage) && (
+              <nav className="jb-pagination" aria-label="Community pages">
+                <button type="button" disabled={page === 1 || loading} onClick={() => setPage((value) => value - 1)}>
+                  Previous
+                </button>
+                <span>Page {page}</span>
+                <button type="button" disabled={!hasNextPage || loading} onClick={() => setPage((value) => value + 1)}>
+                  Next
+                </button>
+              </nav>
             )}
           </div>
         </section>

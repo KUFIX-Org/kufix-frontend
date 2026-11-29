@@ -5,6 +5,7 @@ import {
   BarChart3,
   Bell,
   CalendarDays,
+  ChevronDown,
   LayoutDashboard,
   LifeBuoy,
   LogOut,

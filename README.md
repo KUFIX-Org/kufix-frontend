@@ -4,8 +4,8 @@ Vite + React single-page app for the KUFIX marketplace. This project is JavaScri
 
 ## Stack
 
-- Node.js 20+
-- Vite 6
+- Node.js 20.19+ or 22.12+
+- Vite 8
 - React 19
 - React Router 7
 - lucide-react icons
@@ -46,14 +46,18 @@ Authenticated users are routed to `/dashboard`. The workspace uses `?tab=` for i
 
 ## Session handling
 
-The backend sets an httpOnly `kufix_session_v3` cookie on login/register. The frontend also stores the signed token in local/session storage and appends it as `?t=` to API requests, which supports redirect handoffs from Paystack and preserves sessions when cookies are restricted. `?t=` on any page is exchanged for a cookie through `POST /api/auth/session`.
+The backend sets an httpOnly `kufix_session_v3` cookie on login/register. The frontend uses that cookie for authenticated requests and does not store session tokens in browser storage or URLs.
+
+## Media uploads
+
+Profile avatars and work photos, plus private verification documents, are submitted as multipart requests to the backend. The backend validates the files and stores them in Cloudinary; Cloudinary credentials belong only in the backend environment, never in frontend `VITE_` variables. Uploads are limited to 5 MB.
 
 ## Project layout
 
 ```text
 src/
   main.jsx          App bootstrap and providers
-  App.jsx           Browser routes and session handoff
+  App.jsx           Browser routes
   lib/              API client, auth context, data hook
   components/       Shared site UI, dashboard shell, chat, forms, engagement
   pages/            Route pages and workspace tabs

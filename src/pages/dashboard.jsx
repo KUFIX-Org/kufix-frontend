@@ -25,6 +25,7 @@ import SessionRecovery from '../components/session-recovery.jsx';
 import ActionForm from '../components/action-form.jsx';
 import ChatPanel from '../components/chat-panel.jsx';
 import PostEngagement from '../components/post-engagement.jsx';
+import RatingStars from '../components/rating-stars.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi } from '../lib/use-api.js';
 import { api, documentUrl } from '../lib/api.js';
@@ -168,9 +169,11 @@ export default function DashboardPage() {
     wallet.reload();
     transactions.reload();
     escrows.reload();
-    documents.reload();
-    pendingDocuments.reload();
-    withdrawals.reload();
+    if (isProvider) documents.reload();
+    if (isAdmin) {
+      pendingDocuments.reload();
+      withdrawals.reload();
+    }
   }
 
   function go(tabName, extra = {}) {
@@ -377,7 +380,7 @@ export default function DashboardPage() {
                 <label>Title<input name="title" maxLength={160} defaultValue={linkedBooking?.service || ''} required /></label>
                 <label>Location<input name="location" defaultValue={linkedBooking?.location || ''} required /></label>
                 <label>Completed on<input name="completedOn" type="date" defaultValue={linkedBooking?.date || ''} required /></label>
-                <label>Photo (optional)<input name="image" type="file" accept="image/*" /></label>
+                <label>Photo (optional)<input name="image" type="file" accept="image/jpeg,image/png,image/webp" /></label>
                 <label className="ws-span-2">Description<textarea name="description" maxLength={3000} placeholder="Describe the work delivered and outcome…" required /></label>
               </ActionForm>
             </section>
@@ -623,7 +626,7 @@ export default function DashboardPage() {
         <section className="ws-card">
           {list.length ? <div className="ws-records">{list.map((review) => (
             <article className="ws-record" key={review.id}>
-              <div className="ws-record-top"><div className="ws-record-title"><span className="ws-row-icon"><Star size={18} /></span><div><h3>{providerName(review.providerId)}</h3><p>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)} · {dateText(review.createdAt)}</p></div></div><Status value={review.hidden ? 'Hidden' : 'Visible'} /></div>
+              <div className="ws-record-top"><div className="ws-record-title"><span className="ws-row-icon"><Star size={18} /></span><div><h3>{providerName(review.providerId)}</h3><p><RatingStars rating={review.rating} size={13} /> · {dateText(review.createdAt)}</p></div></div><Status value={review.hidden ? 'Hidden' : 'Visible'} /></div>
               <p className="ws-record-description">{review.comment}</p>
               {isAdmin && <ActionForm endpoint={`/api/admin/reviews/${review.id}/hide`} method="PATCH" fields={{ hidden: review.hidden ? 'false' : 'true' }} buttonText={review.hidden ? 'Restore' : 'Hide'} onSuccess={reloadAll} />}
             </article>
@@ -674,7 +677,7 @@ export default function DashboardPage() {
                   </div>
                 </label>
                 <label>Available<input name="available" type="checkbox" defaultChecked={provider?.available ?? true} /></label>
-                <label>Avatar<input name="avatarFile" type="file" accept="image/*" /></label>
+                <label>Avatar<input name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" /></label>
               </>
             )}
           </ActionForm>
@@ -782,7 +785,7 @@ export default function DashboardPage() {
                   {types.map((type) => <option key={type.type} value={type.type}>{type.label}</option>)}
                 </select>
               </label>
-              <label>File<input name="document" type="file" required /></label>
+              <label>File<input name="document" type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,.jpg,.jpeg,.png,.webp,.heic,.pdf" required /></label>
             </ActionForm>
           </section>
         )}

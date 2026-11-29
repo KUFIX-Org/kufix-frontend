@@ -1,55 +1,22 @@
+import { readSessionToken } from './session-token.js';
+
 const configuredOrigin = String(import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
-function storedToken() {
-  try {
-    return (
-      window.localStorage.getItem('kufix_token') ||
-      window.sessionStorage.getItem('kufix_token') ||
-      ''
-    );
-  } catch {
-    return '';
-  }
-}
-
-export function getSessionToken() {
-  const fromUrl = new URLSearchParams(window.location.search).get('t');
-  return fromUrl || storedToken();
-}
-
-export function rememberSessionToken(token) {
-  if (!token) return;
-  try {
-    window.localStorage.setItem('kufix_token', token);
-    window.sessionStorage.setItem('kufix_token', token);
-  } catch {
-    // Storage can be blocked by the browser; the cookie session still works.
-  }
-}
-
-export function forgetSessionToken() {
-  try {
-    window.localStorage.removeItem('kufix_token');
-    window.sessionStorage.removeItem('kufix_token');
-  } catch {
-    // Ignore storage failures.
-  }
-}
-
-export function withToken(path) {
-  const token = getSessionToken();
-  if (!token) return path;
-  if (/([?&])t=/.test(path)) return path;
-  return `${path}${path.includes('?') ? '&' : '?'}t=${encodeURIComponent(token)}`;
-}
-
 export function apiUrl(path) {
-  return `${configuredOrigin}${withToken(path)}`;
+  return `${configuredOrigin}${path}`;
 }
 
-export async function api(path, options = {}) {
+const SESSION_ENDPOINTS = ['/api/auth/login', '/api/auth/register', '/api/auth/session', '/api/auth/logout'];
+
+async function request(path, options, retried) {
   const { method = 'GET', body, headers = {}, signal } = options;
   const requestHeaders = { ...headers };
+  // The backend accepts the session cookie OR a Bearer token. Sending both
+  // keeps requests authenticated when a browser drops or rejects the cookie.
+  const token = readSessionToken();
+  if (token && !requestHeaders.Authorization && !requestHeaders.authorization) {
+    requestHeaders.Authorization = `Bearer ${token}`;
+  }
   let payload;
 
   if (body instanceof FormData) {
@@ -73,6 +40,23 @@ export async function api(path, options = {}) {
     : await response.text().catch(() => '');
 
   if (!response.ok) {
+    // A stale cookie takes precedence over the Bearer token on the backend.
+    // If it causes a 401, re-establish the cookie from the stored token and
+    // retry the request once so the dashboard never shows a stale auth error.
+    if (
+      !retried &&
+      response.status === 401 &&
+      token &&
+      !SESSION_ENDPOINTS.includes(path)
+    ) {
+      try {
+        await request('/api/auth/session', { method: 'POST', body: { t: token } }, true);
+        return request(path, options, true);
+      } catch {
+        // Fall through and report the original error.
+      }
+    }
+
     const message =
       typeof data === 'string'
         ? data
@@ -80,15 +64,18 @@ export async function api(path, options = {}) {
     const error = new Error(message);
     error.status = response.status;
     error.data = data;
-    if (response.status === 401) forgetSessionToken();
     throw error;
   }
 
   return data;
 }
 
+export async function api(path, options = {}) {
+  return request(path, options, false);
+}
+
 export function documentUrl(path) {
-  return `${configuredOrigin}${withToken(path)}`;
+  return `${configuredOrigin}${path}`;
 }
 
 export const API_ORIGIN = configuredOrigin || window.location.origin;
