@@ -284,9 +284,19 @@ export default function DashboardPage() {
                     <div className="ws-records">
                       {jobOffers.map((offer) => (
                         <div className="ws-quote-response" key={offer.id}>
-                          <div><strong>Offer · ₦{Number(offer.price).toLocaleString('en-NG')}</strong><p>{offer.message}</p></div>
+                          <div><strong>{providerName(offer.providerId)} · ₦{Number(offer.price).toLocaleString('en-NG')}</strong><p>{offer.message}</p></div>
                           <Status value={offer.status} />
-                          {job.status === 'Open' && offer.status === 'Submitted' && <ActionForm endpoint={`/api/job-offers/${offer.id}/accept`} className="ws-record-actions" buttonText="Accept offer" onSuccess={reloadAll} />}
+                          <div className="ws-record-actions">
+                            <ActionForm
+                              endpoint={`/api/chat/providers/${offer.providerId}`}
+                              buttonText="Message professional"
+                              onSuccess={(result) => {
+                                community.reload();
+                                go('messages', result?.threadId ? { thread: result.threadId } : {});
+                              }}
+                            />
+                            {job.status === 'Open' && offer.status === 'Submitted' && <ActionForm endpoint={`/api/job-offers/${offer.id}/accept`} buttonText="Accept offer" onSuccess={reloadAll} />}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -308,6 +318,18 @@ export default function DashboardPage() {
                   <div className="ws-record-top"><div className="ws-record-title"><span className="ws-row-icon"><ClipboardList size={18} /></span><div><h3>{job.title}</h3><p>{job.category} · {job.location} · {job.urgency} · {dateText(job.createdAt)}</p></div></div><Status value={job.status} /></div>
                   <p className="ws-record-description">{job.description}</p>
                   {job.budget && <p className="ws-small-note">Customer budget guide: {job.budget}</p>}
+                  {provider && (
+                    <div className="ws-record-actions">
+                      <ActionForm
+                        endpoint={`/api/chat/job-posts/${job.id}`}
+                        buttonText="Message customer"
+                        onSuccess={(result) => {
+                          community.reload();
+                          go('messages', result?.threadId ? { thread: result.threadId } : {});
+                        }}
+                      />
+                    </div>
+                  )}
                   {sent ? (
                     <div className="ws-quote-response"><div><strong>Your offer · ₦{Number(sent.price).toLocaleString('en-NG')}</strong><p>{sent.message}</p></div><Status value={sent.status} /></div>
                   ) : match ? (

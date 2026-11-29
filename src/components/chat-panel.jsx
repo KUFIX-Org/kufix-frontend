@@ -469,7 +469,7 @@ export default function ChatPanel({
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
                             {meta.type === 'location' && <MapPin size={14} />}
-                            {meta.type === 'booking' && <Briefcase size={14} />}
+                            {(meta.type === 'booking' || meta.type === 'job') && <Briefcase size={14} />}
                             {meta.type === 'review_request' && <Star size={14} />}
                             <span>{meta.title || 'Shared details'}</span>
                           </div>
