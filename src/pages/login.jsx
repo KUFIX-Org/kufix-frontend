@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { Footer, Header } from '../components/site.jsx';
 import { useAuth } from '../lib/auth.jsx';
@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth.jsx';
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [error, setError] = useState(new URLSearchParams(window.location.search).get('error') || '');
   const [busy, setBusy] = useState(false);
 
@@ -18,7 +19,9 @@ export default function LoginPage() {
     const data = new FormData(form);
     try {
       await login({ email: data.get('email'), password: data.get('password') });
-      navigate('/dashboard');
+      const from = location.state?.from;
+      const target = from?.pathname ? `${from.pathname}${from.search || ''}` : '/dashboard';
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err.message || 'Unable to log in');
     } finally {

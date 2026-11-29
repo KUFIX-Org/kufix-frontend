@@ -62,14 +62,25 @@ const iconMap = {
   Car,
 };
 
-export function Logo({ light = false }) {
+export function Logo({ light = false, to, variant = 'full' }) {
+  const { user } = useAuth();
+  const target = to || (user ? '/dashboard' : '/');
+  const src = light
+    ? '/images/kufix-logo-light.svg'
+    : variant === 'mark'
+    ? '/images/kufix-logo-mark.svg'
+    : variant === 'name'
+    ? '/images/kufix-logo-name.svg'
+    : '/images/kufix-logo.svg';
+  const width = variant === 'mark' ? 36 : 180;
+  const height = variant === 'mark' ? 35 : 47;
   return (
-    <Link to="/" className={`logo ${light ? 'logo-light' : ''}`} aria-label="KUFIX home">
+    <Link to={target} className={`logo ${light ? 'logo-light' : ''} ${variant === 'mark' ? 'logo-sign' : ''}`} aria-label={user ? 'KUFIX dashboard' : 'KUFIX home'}>
       <img
-        src={light ? '/images/kufix-logo-light.svg' : '/images/kufix-logo.svg'}
-        alt="KUFIX — Find Skills. Get Connected. Get it Done."
-        width="180"
-        height="47"
+        src={src}
+        alt={variant === 'full' ? 'KUFIX — Find Skills. Get Connected. Get it Done.' : 'KUFIX'}
+        width={width}
+        height={height}
       />
     </Link>
   );
@@ -82,11 +93,24 @@ export function Header() {
       <div className="container nav-inner">
         <Logo />
         <nav className="desktop-nav" aria-label="Main navigation">
-          <Link to="/services">Explore services</Link>
-          <Link to="/professionals">Find professionals</Link>
-          <Link to="/jobs">Job board</Link>
-          <Link to="/#how-it-works">How it works</Link>
-          <Link to="/become-a-provider">Become a provider</Link>
+          {user ? (
+            <>
+              <Link to="/dashboard">Dashboard</Link>
+              <Link to="/professionals">Find professionals</Link>
+              <Link to="/jobs">Job board</Link>
+              <Link to={user.role === 'customer' ? '/request-quote' : '/dashboard?tab=posts'}>
+                {user.role === 'customer' ? 'Request a quote' : 'My workspace'}
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/services">Explore services</Link>
+              <Link to="/professionals">Find professionals</Link>
+              <Link to="/jobs">Job board</Link>
+              <Link to="/#how-it-works">How it works</Link>
+              <Link to="/become-a-provider">Become a provider</Link>
+            </>
+          )}
         </nav>
         <div className="nav-actions">
           {user ? (
@@ -105,15 +129,29 @@ export function Header() {
         <details className="mobile-nav">
           <summary aria-label="Open menu"><Menu size={25} /></summary>
           <div className="mobile-nav-panel">
-            <Link to="/services">Explore services</Link>
-            <Link to="/professionals">Find professionals</Link>
-            <Link to="/jobs">Job board</Link>
-            <Link to="/#how-it-works">How it works</Link>
-            <Link to="/become-a-provider">Become a provider</Link>
-            <Link to="/about">About us</Link>
-            <Link to="/contact">Contact</Link>
-            <Link to={user ? '/dashboard' : '/login'}>{user ? 'My dashboard' : 'Log in'}</Link>
-            {!user && <Link to="/signup" className="btn btn-primary">Get started</Link>}
+            {user ? (
+              <>
+                <Link to="/dashboard">My dashboard</Link>
+                <Link to="/professionals">Find professionals</Link>
+                <Link to="/jobs">Job board</Link>
+                <Link to={user.role === 'customer' ? '/request-quote' : '/dashboard?tab=posts'}>
+                  {user.role === 'customer' ? 'Request a quote' : 'My workspace'}
+                </Link>
+                <Link to="/dashboard?tab=support">Support</Link>
+              </>
+            ) : (
+              <>
+                <Link to="/services">Explore services</Link>
+                <Link to="/professionals">Find professionals</Link>
+                <Link to="/jobs">Job board</Link>
+                <Link to="/#how-it-works">How it works</Link>
+                <Link to="/become-a-provider">Become a provider</Link>
+                <Link to="/about">About us</Link>
+                <Link to="/contact">Contact</Link>
+                <Link to="/login">Log in</Link>
+                <Link to="/signup" className="btn btn-primary">Get started</Link>
+              </>
+            )}
           </div>
         </details>
       </div>
@@ -122,6 +160,7 @@ export function Header() {
 }
 
 export function Footer() {
+  const { user } = useAuth();
   return (
     <footer className="footer">
       <div className="container">
@@ -133,24 +172,34 @@ export function Footer() {
           </div>
           <div>
             <h4>Explore</h4>
-            <Link to="/services">All services</Link>
+            {!user && <Link to="/services">All services</Link>}
             <Link to="/professionals">Find professionals</Link>
             <Link to="/jobs">Job board</Link>
             <Link to="/request-quote">Request a quote</Link>
-            <Link to="/#how-it-works">How it works</Link>
+            {!user && <Link to="/#how-it-works">How it works</Link>}
           </div>
           <div>
             <h4>KUFIX</h4>
-            <Link to="/about">About us</Link>
-            <Link to="/become-a-provider">Become a provider</Link>
-            <Link to="/contact">Contact us</Link>
-            <Link to="/dashboard">My dashboard</Link>
+            {user ? (
+              <>
+                <Link to="/dashboard">My dashboard</Link>
+                <Link to="/dashboard?tab=bookings">Bookings</Link>
+                <Link to="/dashboard?tab=messages">Messages</Link>
+              </>
+            ) : (
+              <>
+                <Link to="/about">About us</Link>
+                <Link to="/become-a-provider">Become a provider</Link>
+                <Link to="/contact">Contact us</Link>
+                <Link to="/dashboard">My dashboard</Link>
+              </>
+            )}
           </div>
           <div>
             <h4>Support</h4>
-            <Link to="/contact">Help & support</Link>
-            <Link to="/privacy">Privacy policy</Link>
-            <Link to="/terms">Terms of use</Link>
+            <Link to={user ? '/dashboard?tab=support' : '/contact'}>Help & support</Link>
+            {!user && <Link to="/privacy">Privacy policy</Link>}
+            {!user && <Link to="/terms">Terms of use</Link>}
           </div>
         </div>
         <div className="footer-bottom">

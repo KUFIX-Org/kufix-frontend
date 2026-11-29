@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -26,7 +27,7 @@ import ChatPanel from '../components/chat-panel.jsx';
 import PostEngagement from '../components/post-engagement.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi } from '../lib/use-api.js';
-import { documentUrl } from '../lib/api.js';
+import { api, documentUrl } from '../lib/api.js';
 
 const formatNaira = (value) => `₦${Number(value || 0).toLocaleString('en-NG', { maximumFractionDigits: 0 })}`;
 const dateText = (value) => {
@@ -82,6 +83,10 @@ export default function DashboardPage() {
   const role = user?.role || 'customer';
   const tab = normalizeWorkspaceTab(role, searchParams.get('tab') || 'overview');
   const selectedThreadId = searchParams.get('thread') || '';
+  const selectedBookingId = searchParams.get('booking') || '';
+  const reviewBookingId = searchParams.get('review') || '';
+  const [showFindPro, setShowFindPro] = useState(false);
+  const [readVersion, setReadVersion] = useState(0);
   const success = searchParams.get('success') || '';
   const error = searchParams.get('error') || '';
 
@@ -320,18 +325,42 @@ export default function DashboardPage() {
             })}</div> : <Empty title="No open requests yet" text="Customer requests matching your service category will appear here." />}
           </section>
         )}
-        {isProvider && (
-          <section className="ws-card">
-            <CardHeading title="Publish completed work" subtitle="Share a finished job with the community." />
-            <ActionForm endpoint="/api/work-posts" className="ws-form-grid" buttonText="Publish post" multipart onSuccess={reloadAll}>
-              <label>Title<input name="title" maxLength={160} required /></label>
-              <label>Location<input name="location" required /></label>
-              <label>Completed on<input name="completedOn" type="date" required /></label>
-              <label>Photo (optional)<input name="image" type="file" accept="image/*" /></label>
-              <label className="ws-span-2">Description<textarea name="description" maxLength={3000} required /></label>
-            </ActionForm>
-          </section>
-        )}
+        {isProvider && (() => {
+          const completedList = bookings.filter((b) => b.status === 'Completed');
+          const linkedBooking = completedList.find((b) => b.id === selectedBookingId);
+          return (
+            <section className="ws-card">
+              <CardHeading title="Publish completed work" subtitle="Share a finished job with the community and link it to a completed booking." />
+              <ActionForm
+                key={linkedBooking?.id || 'work-post-form'}
+                endpoint="/api/work-posts"
+                className="ws-form-grid"
+                buttonText="Publish post"
+                multipart
+                onSuccess={reloadAll}
+              >
+                {completedList.length > 0 && (
+                  <label className="ws-span-2">
+                    Link to completed booking (optional)
+                    <select name="bookingId" defaultValue={linkedBooking?.id || ''}>
+                      <option value="">Standalone portfolio post</option>
+                      {completedList.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.service} · {customerName(b.customerId)} ({b.date})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label>Title<input name="title" maxLength={160} defaultValue={linkedBooking?.service || ''} required /></label>
+                <label>Location<input name="location" defaultValue={linkedBooking?.location || ''} required /></label>
+                <label>Completed on<input name="completedOn" type="date" defaultValue={linkedBooking?.date || ''} required /></label>
+                <label>Photo (optional)<input name="image" type="file" accept="image/*" /></label>
+                <label className="ws-span-2">Description<textarea name="description" maxLength={3000} placeholder="Describe the work delivered and outcome…" required /></label>
+              </ActionForm>
+            </section>
+          );
+        })()}
         <section className="ws-card">
           <CardHeading title="Completed work" subtitle={`${work.length} published`} />
           {work.length ? <div className="ws-records">{work.map((post) => (
@@ -366,7 +395,45 @@ export default function DashboardPage() {
                 {isProvider && booking.status === 'Accepted' && <ActionForm endpoint={`/api/bookings/${booking.id}/status`} method="PATCH" fields={{ status: 'In Progress' }} buttonText="Start work" onSuccess={reloadAll} />}
                 {isProvider && booking.status === 'In Progress' && <ActionForm endpoint={`/api/bookings/${booking.id}/status`} method="PATCH" fields={{ status: 'Completed' }} buttonText="Mark complete" onSuccess={reloadAll} />}
                 {isProvider && provider?.id === booking.providerId && (
-                  <ActionForm endpoint={`/api/chat/bookings/${booking.id}`} buttonText="Message customer" onSuccess={() => go('messages')} />
+                  <ActionForm
+                    endpoint={`/api/chat/bookings/${booking.id}`}
+                    buttonText="Message customer"
+                    onSuccess={(result) => {
+                      community.reload();
+                      go('messages', result?.threadId ? { thread: result.threadId } : {});
+                    }}
+                  />
+                )}
+                {isProvider && booking.status === 'Completed' && (
+                  <>
+                    <Link className="ws-btn ws-btn-outline" to={`/dashboard?tab=posts&booking=${booking.id}`}>
+                      Post finished job
+                    </Link>
+                    {!reviews.some((r) => r.bookingId === booking.id) && (
+                      booking.reviewRequestedAt ? (
+                        <span className="ws-small-note">Review requested</span>
+                      ) : (
+                        <ActionForm
+                          endpoint={`/api/bookings/${booking.id}/request-review`}
+                          buttonText="Request review"
+                          onSuccess={(result) => {
+                            reloadAll();
+                            if (result?.threadId) go('messages', { thread: result.threadId });
+                          }}
+                        />
+                      )
+                    )}
+                  </>
+                )}
+                {isCustomer && (
+                  <ActionForm
+                    endpoint={`/api/chat/providers/${booking.providerId}`}
+                    buttonText="Message provider"
+                    onSuccess={(result) => {
+                      community.reload();
+                      go('messages', result?.threadId ? { thread: result.threadId } : {});
+                    }}
+                  />
                 )}
                 {isCustomer && booking.paymentStatus === 'Unpaid' && Number(booking.price) >= 100 && <ActionForm endpoint={`/api/bookings/${booking.id}/pay-escrow`} buttonText="Hold payment" onSuccess={reloadAll} />}
                 {isCustomer && booking.status === 'Completed' && booking.providerConfirmed && !booking.customerConfirmed && <ActionForm endpoint={`/api/bookings/${booking.id}/confirm`} buttonText="Confirm & release" onSuccess={reloadAll} />}
@@ -382,8 +449,8 @@ export default function DashboardPage() {
                 </details>
               )}
               {isCustomer && booking.status === 'Completed' && (
-                <details className="ws-inline-details">
-                  <summary>Leave a review</summary>
+                <details className="ws-inline-details" open={reviewBookingId === booking.id}>
+                  <summary>{reviews.some((r) => r.bookingId === booking.id) ? 'Reviewed' : 'Leave a review'}</summary>
                   <ActionForm endpoint={`/api/bookings/${booking.id}/reviews`} className="ws-form-grid" buttonText="Submit review" onSuccess={reloadAll}>
                     <label>Rating<select name="rating" defaultValue="5"><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></label>
                     <label className="ws-span-2">Comment<textarea name="comment" required /></label>
@@ -438,31 +505,32 @@ export default function DashboardPage() {
   }
 
   function renderMessages() {
+    const directThreads = threadSummaries.filter((thread) => thread.kind !== 'support');
+    const realProviders = providers.filter((item) => Boolean(item.userId));
+
+    async function startProviderDirectChat(providerId) {
+      const result = await api(`/api/chat/providers/${providerId}`, { method: 'POST', body: {} });
+      setShowFindPro(false);
+      await community.reload();
+      if (result?.threadId) go('messages', { thread: result.threadId });
+      return result?.threadId;
+    }
+
     return (
-      <>
-        <Heading eyebrow="MESSAGES" title="Conversations." text="Talk with customers, professionals and KUFIX support." />
-        <section className="ws-card">
-          <CardHeading title="Start a conversation" subtitle="Support is always available." />
-          <div className="ws-form-grid">
-            <ActionForm endpoint="/api/chat/support" className="ws-form-grid single" buttonText="Message customer care" onSuccess={(result) => go('messages', { thread: result.threadId })}>
-              <label>Subject<input name="subject" defaultValue="Customer care enquiry" required /></label>
-              <label>Message<textarea name="message" placeholder="How can we help?" required /></label>
-            </ActionForm>
-            {isCustomer && (
-              <ActionForm endpoint="/api/chat/providers" className="ws-form-grid single" buttonText="Message provider" onSuccess={(result) => go('messages', { thread: result.threadId })}>
-                <label>Provider<select name="providerId" defaultValue="">{providers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                <label>Message<textarea name="message" placeholder="Ask about availability or pricing" required /></label>
-              </ActionForm>
-            )}
-            {isProvider && bookings.length > 0 && (
-              <ActionForm endpoint={`/api/chat/bookings/${bookings[0]?.id}`} buttonText="Message booking customer" onSuccess={(result) => go('messages', { thread: result.threadId })} />
-            )}
-          </div>
-        </section>
-        <section className="ws-card">
-          <ChatPanel threads={threadSummaries} initialThreadId={selectedThreadId} supportHref="/dashboard?tab=support" onChanged={community.reload} />
-        </section>
-      </>
+      <ChatPanel
+        fullScreen
+        threads={directThreads}
+        initialThreadId={selectedThreadId}
+        bookings={bookings}
+        providers={realProviders}
+        newChatOpen={showFindPro}
+        onToggleNewChat={isCustomer ? () => setShowFindPro((open) => !open) : undefined}
+        onStartProviderChat={isCustomer ? startProviderDirectChat : undefined}
+        unreadThreadIds={unreadThreadIds}
+        onThreadRead={markThreadRead}
+        onMarkAllRead={markAllThreadsRead}
+        onChanged={community.reload}
+      />
     );
   }
 
@@ -602,23 +670,41 @@ export default function DashboardPage() {
   }
 
   function renderSupport() {
+    const supportThreads = threadSummaries.filter((thread) => thread.kind === 'support');
     return (
       <>
-        <Heading eyebrow="HELP & SUPPORT" title="How can we help?" text="Send a ticket or open a live chat with customer care." />
+        <Heading eyebrow="HELP & SUPPORT" title="How can we help?" text="Send a ticket or chat with KUFIX customer care." />
         <section className="ws-card">
-          <CardHeading title="Send a message" subtitle="Our team reviews every request." />
-          <ActionForm endpoint="/api/support" className="ws-form-grid" buttonText="Send message">
+          <CardHeading title="Send a support ticket" subtitle="Our team reviews every request." />
+          <ActionForm endpoint="/api/support" className="ws-form-grid" buttonText="Send ticket">
             <label>Subject<input name="subject" required /></label>
             <label className="ws-span-2">Message<textarea name="message" required /></label>
           </ActionForm>
         </section>
         <section className="ws-card">
-          <CardHeading title="Live customer care" subtitle="Chat with the KUFIX team." />
-          <ActionForm endpoint="/api/chat/support" className="ws-form-grid" buttonText="Open chat" onSuccess={(result) => go('messages', { thread: result.threadId })}>
+          <CardHeading title="Live customer care" subtitle="Start or continue a support conversation." />
+          <ActionForm
+            endpoint="/api/chat/support"
+            className="ws-form-grid"
+            buttonText="Message customer care"
+            onSuccess={(result) => {
+              community.reload();
+              go('support', result?.threadId ? { thread: result.threadId } : {});
+            }}
+          >
             <label>Subject<input name="subject" defaultValue="Customer care enquiry" required /></label>
-            <label className="ws-span-2">Message<textarea name="message" required /></label>
+            <label className="ws-span-2">Message<textarea name="message" placeholder="How can we help?" required /></label>
           </ActionForm>
         </section>
+        {supportThreads.length > 0 && (
+          <section className="ws-card">
+            <ChatPanel
+              threads={supportThreads}
+              initialThreadId={selectedThreadId}
+              onChanged={community.reload}
+            />
+          </section>
+        )}
       </>
     );
   }
@@ -761,8 +847,55 @@ export default function DashboardPage() {
     analytics: renderAnalytics,
   };
 
+  function readMap() {
+    if (!user?.id) return {};
+    try {
+      return JSON.parse(localStorage.getItem(`kufix_chat_read_${user.id}`) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function markThreadRead(threadId) {
+    if (!user?.id || !threadId) return;
+    const next = { ...readMap(), [threadId]: new Date().toISOString() };
+    try {
+      localStorage.setItem(`kufix_chat_read_${user.id}`, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+    setReadVersion((v) => v + 1);
+  }
+
+  function markAllThreadsRead() {
+    if (!user?.id) return;
+    const now = new Date().toISOString();
+    const next = { ...readMap() };
+    for (const t of threads) {
+      if (t.kind !== 'support') next[t.id] = now;
+    }
+    try {
+      localStorage.setItem(`kufix_chat_read_${user.id}`, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+    setReadVersion((v) => v + 1);
+  }
+
+  const lastRead = readMap();
+  void readVersion;
+  const directThreadIds = new Set(threads.filter((t) => t.kind !== 'support').map((t) => t.id));
+  const unreadDirectMessages = messages.filter((m) => {
+    if (!directThreadIds.has(m.threadId)) return false;
+    if (m.senderId === user.id) return false;
+    const seenAt = lastRead[m.threadId];
+    return !seenAt || new Date(m.createdAt).getTime() > new Date(seenAt).getTime();
+  });
+  const unreadMessages = unreadDirectMessages.length;
+  const unreadThreadIds = [...new Set(unreadDirectMessages.map((m) => m.threadId))];
+
   return (
-    <DashboardShell role={role} name={user.name} email={user.email} tab={tab}>
+    <DashboardShell role={role} name={user.name} email={user.email} tab={tab} unreadMessages={unreadMessages}>
       {success && <div className="alert alert-success">{success}</div>}
       {error && <div className="alert alert-error">{error}</div>}
       {(dashboard.error || community.error) && <div className="alert alert-error">{dashboard.error || community.error}</div>}

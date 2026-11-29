@@ -37,7 +37,7 @@ export default function SignupPage() {
             fields={{ role }}
             onSuccess={async () => {
               await refresh();
-              navigate('/dashboard');
+              navigate('/dashboard', { replace: true });
             }}
           >
             <div className="form-field">

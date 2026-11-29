@@ -181,7 +181,7 @@ export default function ProviderProfilePage() {
                     endpoint={`/api/chat/providers/${provider.id}`}
                     className="ws-form-grid single"
                     buttonText="Send message →"
-                    onSuccess={() => navigate('/dashboard?tab=messages')}
+                    onSuccess={(result) => navigate(`/dashboard?tab=messages${result?.threadId ? `&thread=${result.threadId}` : ''}`)}
                   >
                     <label>
                       Your message
