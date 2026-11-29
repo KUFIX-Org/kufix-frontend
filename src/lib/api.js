@@ -1,12 +1,22 @@
+import { readSessionToken } from './session-token.js';
+
 const configuredOrigin = String(import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 export function apiUrl(path) {
   return `${configuredOrigin}${path}`;
 }
 
-export async function api(path, options = {}) {
+const SESSION_ENDPOINTS = ['/api/auth/login', '/api/auth/register', '/api/auth/session', '/api/auth/logout'];
+
+async function request(path, options, retried) {
   const { method = 'GET', body, headers = {}, signal } = options;
   const requestHeaders = { ...headers };
+  // The backend accepts the session cookie OR a Bearer token. Sending both
+  // keeps requests authenticated when a browser drops or rejects the cookie.
+  const token = readSessionToken();
+  if (token && !requestHeaders.Authorization && !requestHeaders.authorization) {
+    requestHeaders.Authorization = `Bearer ${token}`;
+  }
   let payload;
 
   if (body instanceof FormData) {
@@ -30,6 +40,23 @@ export async function api(path, options = {}) {
     : await response.text().catch(() => '');
 
   if (!response.ok) {
+    // A stale cookie takes precedence over the Bearer token on the backend.
+    // If it causes a 401, re-establish the cookie from the stored token and
+    // retry the request once so the dashboard never shows a stale auth error.
+    if (
+      !retried &&
+      response.status === 401 &&
+      token &&
+      !SESSION_ENDPOINTS.includes(path)
+    ) {
+      try {
+        await request('/api/auth/session', { method: 'POST', body: { t: token } }, true);
+        return request(path, options, true);
+      } catch {
+        // Fall through and report the original error.
+      }
+    }
+
     const message =
       typeof data === 'string'
         ? data
@@ -41,6 +68,10 @@ export async function api(path, options = {}) {
   }
 
   return data;
+}
+
+export async function api(path, options = {}) {
+  return request(path, options, false);
 }
 
 export function documentUrl(path) {

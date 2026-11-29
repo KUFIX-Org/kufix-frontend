@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   CalendarDays,
+  ChevronDown,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -70,6 +71,26 @@ export const workspaceTabs = {
   ],
 };
 
+const workspaceGroups = {
+  customer: [
+    { label: 'Your activity', items: ['posts', 'bookings', 'quotes'] },
+    { label: 'Communication', items: ['messages', 'support'] },
+    { label: 'Account', items: ['wallet', 'reviews', 'notifications', 'settings'] },
+  ],
+  provider: [
+    { label: 'Your work', items: ['posts', 'bookings', 'quotes'] },
+    { label: 'Communication', items: ['messages', 'support'] },
+    { label: 'Account', items: ['wallet', 'verification', 'reviews', 'notifications', 'settings'] },
+  ],
+  admin: [
+    { label: 'People', items: ['users', 'verification'] },
+    { label: 'Marketplace', items: ['categories', 'posts', 'bookings', 'quotes'] },
+    { label: 'Communication', items: ['messages', 'support'] },
+    { label: 'Account', items: ['wallet', 'reviews', 'notifications', 'settings'] },
+    { label: 'Reports', items: ['analytics'] },
+  ],
+};
+
 export function normalizeWorkspaceTab(role, tab) {
   return workspaceTabs[role]?.includes(tab) ? tab : 'overview';
 }
@@ -111,37 +132,56 @@ export default function DashboardShell({ role, name, email, tab, children }) {
         </div>
         <div className="ws-nav-label">MENU</div>
         <nav className="ws-nav" aria-label="Dashboard navigation">
-          {workspaceTabs[role].map((key) => {
-            const Icon = icons[key];
-            const label =
-              key === 'bookings' && role === 'provider'
-                ? 'Job requests'
-                : key === 'quotes' && role === 'provider'
-                ? 'Quote opportunities'
-                : key === 'posts' && role === 'customer'
-                ? 'My requests'
-                : key === 'posts' && role === 'provider'
-                ? 'Jobs & my work'
-                : key === 'posts'
-                ? 'Job board'
-                : key === 'messages' && role === 'admin'
-                ? 'Support inbox'
-                : key === 'wallet' && role === 'admin'
-                ? 'Wallets & escrow'
-                : labels[key];
-            return (
-              <Link
-                to={`/dashboard?tab=${key}`}
-                key={key}
-                className={tab === key ? 'active' : ''}
-                aria-current={tab === key ? 'page' : undefined}
-              >
-                <Icon size={18} />
-                <span>{label}</span>
-                {tab === key && <span className="ws-active-dot" />}
-              </Link>
-            );
-          })}
+          <Link
+            to="/dashboard?tab=overview"
+            className={tab === 'overview' ? 'active' : ''}
+            aria-current={tab === 'overview' ? 'page' : undefined}
+          >
+            <LayoutDashboard size={18} />
+            <span>{labels.overview}</span>
+            {tab === 'overview' && <span className="ws-active-dot" />}
+          </Link>
+          {workspaceGroups[role].map((group) => (
+            <details className="ws-nav-group" key={group.label} open={group.items.includes(tab)}>
+              <summary>
+                <span>{group.label}</span>
+                <ChevronDown size={15} aria-hidden="true" />
+              </summary>
+              <div className="ws-nav-group-items">
+                {group.items.map((key) => {
+                  const Icon = icons[key];
+                  const label =
+                    key === 'bookings' && role === 'provider'
+                      ? 'Job requests'
+                      : key === 'quotes' && role === 'provider'
+                      ? 'Quote opportunities'
+                      : key === 'posts' && role === 'customer'
+                      ? 'My requests'
+                      : key === 'posts' && role === 'provider'
+                      ? 'Jobs & my work'
+                      : key === 'posts'
+                      ? 'Job board'
+                      : key === 'messages' && role === 'admin'
+                      ? 'Support inbox'
+                      : key === 'wallet' && role === 'admin'
+                      ? 'Wallets & escrow'
+                      : labels[key];
+                  return (
+                    <Link
+                      to={`/dashboard?tab=${key}`}
+                      key={key}
+                      className={tab === key ? 'active' : ''}
+                      aria-current={tab === key ? 'page' : undefined}
+                    >
+                      <Icon size={18} />
+                      <span>{label}</span>
+                      {tab === key && <span className="ws-active-dot" />}
+                    </Link>
+                  );
+                })}
+              </div>
+            </details>
+          ))}
         </nav>
         <div className="ws-side-bottom">
           <Link to="/"><ArrowUpRight size={17} /> Back to website</Link>

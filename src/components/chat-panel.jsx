@@ -3,23 +3,41 @@ import { LifeBuoy, MessageSquareText, Send, UserRound } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 
+function mergeMessages(existing, incoming) {
+  const byId = new Map(existing.map((message) => [message.id, message]));
+  for (const message of incoming) byId.set(message.id, message);
+  return [...byId.values()].sort(
+    (left, right) => new Date(left.createdAt) - new Date(right.createdAt)
+  );
+}
+
 export default function ChatPanel({ threads, initialThreadId, supportHref, onChanged }) {
   const { user } = useAuth();
   const [activeId, setActiveId] = useState(initialThreadId || threads[0]?.id || '');
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasEarlier, setHasEarlier] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [draft, setDraft] = useState('');
   const scrollRef = useRef(null);
+  const preserveScrollRef = useRef(null);
   const active = threads.find((thread) => thread.id === activeId);
 
   const fetchMessages = useCallback(async (threadId, quiet = false) => {
     if (!threadId) return;
     if (!quiet) setLoading(true);
     try {
-      const result = await api(`/api/chat/${threadId}`);
-      setMessages(result.messages || []);
+      const result = await api(`/api/chat/${threadId}?page=1&limit=50`);
+      setMessages((current) => quiet
+        ? mergeMessages(current, result.messages || [])
+        : result.messages || []);
+      if (!quiet) {
+        setPage(1);
+        setHasEarlier(Boolean(result.pagination?.hasNextPage));
+      }
       setError('');
     } catch (err) {
       if (!quiet) setError(err.message || 'This conversation is unavailable.');
@@ -27,6 +45,26 @@ export default function ChatPanel({ threads, initialThreadId, supportHref, onCha
       if (!quiet) setLoading(false);
     }
   }, []);
+
+  async function loadEarlier() {
+    if (!activeId || loadingEarlier || !hasEarlier) return;
+    setLoadingEarlier(true);
+    setError('');
+    const node = scrollRef.current;
+    if (node) preserveScrollRef.current = { height: node.scrollHeight, top: node.scrollTop };
+    try {
+      const nextPage = page + 1;
+      const result = await api(`/api/chat/${activeId}?page=${nextPage}&limit=50`);
+      setMessages((current) => mergeMessages(result.messages || [], current));
+      setPage(nextPage);
+      setHasEarlier(Boolean(result.pagination?.hasNextPage));
+    } catch (err) {
+      preserveScrollRef.current = null;
+      setError(err.message || 'Earlier messages could not be loaded.');
+    } finally {
+      setLoadingEarlier(false);
+    }
+  }
 
   useEffect(() => {
     fetchMessages(activeId);
@@ -40,7 +78,14 @@ export default function ChatPanel({ threads, initialThreadId, supportHref, onCha
 
   useEffect(() => {
     const node = scrollRef.current;
-    if (node) node.scrollTop = node.scrollHeight;
+    if (!node) return;
+    if (preserveScrollRef.current) {
+      const previous = preserveScrollRef.current;
+      node.scrollTop = node.scrollHeight - previous.height + previous.top;
+      preserveScrollRef.current = null;
+      return;
+    }
+    node.scrollTop = node.scrollHeight;
   }, [messages]);
 
   async function send(event) {
@@ -83,7 +128,13 @@ export default function ChatPanel({ threads, initialThreadId, supportHref, onCha
             key={thread.id}
             type="button"
             className={`chat-thread ${thread.id === activeId ? 'active' : ''}`}
-            onClick={() => { setActiveId(thread.id); setError(''); }}
+            onClick={() => {
+              setActiveId(thread.id);
+              setMessages([]);
+              setPage(1);
+              setHasEarlier(false);
+              setError('');
+            }}
           >
             <span className={`chat-avatar ${thread.kind === 'support' ? 'support' : ''}`}>
               {thread.kind === 'support' ? <LifeBuoy size={17} /> : <UserRound size={17} />}
@@ -111,6 +162,16 @@ export default function ChatPanel({ threads, initialThreadId, supportHref, onCha
               </button>
             </header>
             <div className="chat-messages" ref={scrollRef}>
+              {hasEarlier && (
+                <button
+                  type="button"
+                  className="chat-load-earlier"
+                  onClick={loadEarlier}
+                  disabled={loadingEarlier}
+                >
+                  {loadingEarlier ? 'Loading…' : 'Load earlier messages'}
+                </button>
+              )}
               {loading && !messages.length ? <div className="chat-loading">Loading conversation…</div> : null}
               {messages.map((message) => (
                 <div key={message.id} className={`chat-message ${message.senderId === user?.id ? 'mine' : 'theirs'}`}>

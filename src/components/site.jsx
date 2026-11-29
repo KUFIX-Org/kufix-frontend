@@ -12,6 +12,7 @@ import {
   Droplets,
   Flame,
   Grid3x3,
+  Heart,
   Hammer,
   Home,
   Leaf,
@@ -155,7 +156,7 @@ export function Footer() {
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} KUFIX. All rights reserved.</span>
-          <span>Made for the way Nigeria works <span className="heart">♥</span></span>
+          <span>Made for the way Nigeria works <Heart className="heart" size={12} aria-hidden="true" /></span>
         </div>
       </div>
     </footer>

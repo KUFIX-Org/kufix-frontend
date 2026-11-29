@@ -3,11 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { AuthProvider } from './lib/auth.jsx';
+import { saveSessionToken } from './lib/session-token.js';
 import './styles/globals.css';
 import './styles/kufix.css';
 import './styles/dashboard.css';
 import './styles/community.css';
 import './styles/home.css';
+import './styles/components.css';
 
 for (const storageName of ['localStorage', 'sessionStorage']) {
   try {
@@ -18,7 +20,12 @@ for (const storageName of ['localStorage', 'sessionStorage']) {
 }
 
 const currentUrl = new URL(window.location.href);
-if (currentUrl.searchParams.has('t')) {
+const handoffToken = currentUrl.searchParams.get('t');
+if (handoffToken) {
+  // The backend can hand off a signed session token in the URL when the
+  // frontend and backend are on different domains. Keep it for AuthProvider
+  // so it can restore the session cookie, then remove it from the address bar.
+  saveSessionToken(handoffToken);
   currentUrl.searchParams.delete('t');
   window.history.replaceState(
     window.history.state,

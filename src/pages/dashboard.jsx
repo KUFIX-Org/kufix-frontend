@@ -24,6 +24,7 @@ import SessionRecovery from '../components/session-recovery.jsx';
 import ActionForm from '../components/action-form.jsx';
 import ChatPanel from '../components/chat-panel.jsx';
 import PostEngagement from '../components/post-engagement.jsx';
+import RatingStars from '../components/rating-stars.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { useApi } from '../lib/use-api.js';
 import { documentUrl } from '../lib/api.js';
@@ -163,9 +164,11 @@ export default function DashboardPage() {
     wallet.reload();
     transactions.reload();
     escrows.reload();
-    documents.reload();
-    pendingDocuments.reload();
-    withdrawals.reload();
+    if (isProvider) documents.reload();
+    if (isAdmin) {
+      pendingDocuments.reload();
+      withdrawals.reload();
+    }
   }
 
   function go(tabName, extra = {}) {
@@ -533,7 +536,7 @@ export default function DashboardPage() {
         <section className="ws-card">
           {list.length ? <div className="ws-records">{list.map((review) => (
             <article className="ws-record" key={review.id}>
-              <div className="ws-record-top"><div className="ws-record-title"><span className="ws-row-icon"><Star size={18} /></span><div><h3>{providerName(review.providerId)}</h3><p>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)} · {dateText(review.createdAt)}</p></div></div><Status value={review.hidden ? 'Hidden' : 'Visible'} /></div>
+              <div className="ws-record-top"><div className="ws-record-title"><span className="ws-row-icon"><Star size={18} /></span><div><h3>{providerName(review.providerId)}</h3><p><RatingStars rating={review.rating} size={13} /> · {dateText(review.createdAt)}</p></div></div><Status value={review.hidden ? 'Hidden' : 'Visible'} /></div>
               <p className="ws-record-description">{review.comment}</p>
               {isAdmin && <ActionForm endpoint={`/api/admin/reviews/${review.id}/hide`} method="PATCH" fields={{ hidden: review.hidden ? 'false' : 'true' }} buttonText={review.hidden ? 'Restore' : 'Hide'} onSuccess={reloadAll} />}
             </article>

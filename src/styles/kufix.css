@@ -12,7 +12,7 @@
 .login-card>p:not(.auth-bottom){font-size:14px;line-height:1.75;color:#788b92;max-width:340px;margin:0 0 29px}
 .login-card .form-stack{gap:19px}
 .login-card .form-field input{min-height:49px}
-.login-submit{min-height:50px;justify-content:space-between;padding:0 18px;margin-top:4px}
+.login-submit{position:relative;justify-content:center;min-height:50px;padding:0 48px;margin-top:4px}.login-submit>svg{position:absolute;right:18px}
 .login-card .auth-bottom{text-align:left;margin-top:23px}
 .login-card .auth-bottom a{display:inline-flex;align-items:center;gap:4px}
 .login-footnote{border-top:1px solid #ebf0ee;margin-top:auto;padding-top:24px;display:flex;align-items:center;gap:9px;color:#90a19f;font-size:11px}
